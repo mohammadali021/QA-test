@@ -26,7 +26,7 @@ name: shahab-load-prod
 
 services:
   backend:
-    image: ${BACKEND_IMAGE:-jfrog.balout.co/all-docker/qa/backend:latest}
+    image: test-backend:latest
     container_name: shahab-load-backend
     restart: unless-stopped
     ports:
@@ -55,7 +55,7 @@ services:
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
       GUNICORN_THREADS: ${GUNICORN_THREADS:-8}
       # Playwright login image — set at deploy with CI_PIPELINE_ID tag
-      PLAYWRIGHT_IMAGE: ${PLAYWRIGHT_IMAGE:-jfrog.balout.co/all-docker/qa/playwright:latest}
+      PLAYWRIGHT_IMAGE: test-playwright:latest
     extra_hosts:
       - "shahab-dev.mahsan.internal:192.168.128.18"
       - "auth.shahab-dev.mahsan.internal:192.168.128.18"
@@ -65,7 +65,7 @@ services:
       - shahab-k6
 
   frontend:
-    image: ${FRONTEND_IMAGE:-jfrog.balout.co/all-docker/qa/frontend:latest}
+    image: test-frontend:latest
     container_name: shahab-load-frontend
     restart: unless-stopped
     ports:
@@ -138,7 +138,7 @@ services:
       K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99),min,max
 
   playwright:
-    image: ${PLAYWRIGHT_IMAGE:-jfrog.balout.co/all-docker/qa/playwright:latest}
+    image: test-playwright:latest
     profiles:
       - tools
     networks:

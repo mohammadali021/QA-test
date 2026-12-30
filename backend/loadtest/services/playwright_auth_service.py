@@ -5,7 +5,7 @@ import os
 import re
 import shutil
 import subprocess
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 from urllib.parse import urlparse
 
@@ -98,11 +98,17 @@ def _build_log_header(proc: subprocess.CompletedProcess[str], work: Path) -> str
     stdout = _filter_npm_noise(_strip_ansi(proc.stdout or ""))
     lines = [ln.strip() for ln in stdout.splitlines() if ln.strip()]
 
-    error_line = ""
+    error_line = next((ln.split(" at https://")[0].split(" at http://")[0] for ln in lines if "Error:" in ln), "")
     for ln in lines:
+        if error_line:
+            break
         if "timeout" in ln.lower() or "Error:" in ln or "✘" in ln or "failed" in ln.lower():
             error_line = ln
             break
+
+    if not error_line and proc.returncode:
+        stderr = _filter_npm_noise(_strip_ansi(proc.stderr or ""))
+        error_line = next((line.strip() for line in stderr.splitlines() if line.strip()), "")
 
     hints = _hints_from_error_context(artifacts)
     header = ["=== خلاصه اجرا ==="]
@@ -111,7 +117,7 @@ def _build_log_header(proc: subprocess.CompletedProcess[str], work: Path) -> str
         header.append(f"خطا: {error_line}")
     for hint in hints:
         header.append(f"• {hint}")
-    if not hints and proc.returncode != 0:
+    if not hints and not error_line and proc.returncode != 0:
         header.append("• جزئیات در بخش‌های پایین لاگ و ویدیو")
     return "\n".join(header)
 
@@ -211,7 +217,6 @@ def _normalize_url(url: str) -> str:
 def _resolve_hosts(config: dict[str, Any]) -> list[tuple[str, int]]:
     entries: list[tuple[str, int]] = []
     seen: set[str] = set()
-    resolve_ip = config.get("resolve_ip") or ""
 
     def add(url: str) -> None:
         if not url:
@@ -230,23 +235,30 @@ def _resolve_hosts(config: dict[str, Any]) -> list[tuple[str, int]]:
         from ..playwright_defaults import env_vars_to_dict, merge_env_vars
 
         env = env_vars_to_dict(merge_env_vars(config))
+        add(env.get("BASE_URL", ""))
         add(env.get("KEYCLOAK_AUTH_URL", ""))
     else:
         kc = config.get("keycloak", {})
         add(kc.get("auth_url", ""))
 
-    if resolve_ip:
-        return entries
-    return []
+    return entries
 
 
 def _docker_extra_hosts(config: dict[str, Any]) -> list[str]:
     resolve_ip = config.get("resolve_ip") or ""
-    if not resolve_ip:
-        return []
+    # Containers started via docker run do not inherit Compose extra_hosts.
+    hosts = Path("/etc/hosts")
+    mappings = {}
+    if not resolve_ip and hosts.is_file():
+        for line in hosts.read_text(errors="replace").splitlines():
+            fields = line.partition("#")[0].split()
+            for name in fields[1:]:
+                mappings[name.lower()] = fields[0]
     args: list[str] = []
     for host, _port in _resolve_hosts(config):
-        args.extend(["--add-host", f"{host}:{resolve_ip}"])
+        address = resolve_ip or mappings.get(host)
+        if address:
+            args.extend(["--add-host", f"{host}:{address}"])
     return args
 
 
@@ -259,7 +271,12 @@ def _host_bind_paths(work: Path) -> tuple[Path, Path]:
             "HOST_PROJECT_ROOT تنظیم نشده — یک‌بار `docker compose up -d --build` بزنید تا بک‌اند با مسیر صحیح پروژه بالا بیاید"
         )
     if host_root_raw:
-        host_root = Path(host_root_raw).resolve()
+        windows_root = PureWindowsPath(host_root_raw)
+        if os.name == "posix" and windows_root.is_absolute() and re.fullmatch(r"[A-Za-z]:", windows_root.drive):
+            # Docker Desktop exposes Windows drives to the Linux daemon here.
+            host_root = Path("/run/desktop/mnt/host", windows_root.drive[0].lower(), *windows_root.parts[1:])
+        else:
+            host_root = Path(host_root_raw).resolve()
         rel = work.resolve().relative_to(root)
         return host_root, host_root / rel
     return root, work.resolve()

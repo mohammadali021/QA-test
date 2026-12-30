@@ -18,7 +18,7 @@ services:
       DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-1}
       GUNICORN_THREADS: ${GUNICORN_THREADS:-8}
-      PLAYWRIGHT_IMAGE: ${PLAYWRIGHT_IMAGE:-jfrog.balout.co/all-docker/qa/playwright:latest}
+      PLAYWRIGHT_IMAGE: test-playwright:latest
     extra_hosts:
       - "shahab-dev.mahsan.internal:192.168.128.18"
       - "auth.shahab-dev.mahsan.internal:192.168.128.18"
@@ -96,7 +96,7 @@ services:
       K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99),min,max
 
   playwright:
-    image: ${PLAYWRIGHT_IMAGE:-jfrog.balout.co/all-docker/qa/playwright:latest}
+    image: test-playwright:latest
     build: ./docker/playwright
     profiles:
       - tools

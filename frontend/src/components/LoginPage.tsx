@@ -30,7 +30,7 @@ export default function LoginPage({ onLogin, error, loading }: Props) {
           <div className="mx-auto mb-5 flex justify-center text-shahab-600 dark:text-white/90">
             <BolootAcornLogo className="h-24 w-24 drop-shadow-[0_0_24px_rgba(14,165,233,0.2)]" />
           </div>
-          <h1 className="text-2xl font-bold text-white">سامانه تست بلوط</h1>
+          <h1 className="text-2xl font-bold text-white">QA-TEAM</h1>
           <p className="mt-2 text-sm text-slate-400">تست بار API — OpenAPI → k6 → Grafana</p>
         </div>
 

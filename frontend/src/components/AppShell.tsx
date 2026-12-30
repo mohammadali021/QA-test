@@ -161,7 +161,7 @@ export default function AppShell({
             <BolootAcornLogo className={`shrink-0 text-shahab-400 ${expanded ? "h-9 w-9" : "h-8 w-8"}`} />
             {expanded ? (
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-bold text-white">بلوط</p>
+                <p className="truncate text-base font-bold text-white">QA</p>
                 <p className="truncate text-xs text-slate-500">سامانه تست API</p>
               </div>
             ) : null}

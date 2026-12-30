@@ -58,6 +58,19 @@ export default function SettingsPanel({
   const set = <K extends keyof AppConfig>(key: K, value: AppConfig[K]) =>
     onChange({ ...config, [key]: value });
 
+  const setApiAddress = (key: "base_url" | "swagger_config_path", value: string) => {
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      return set(key, value);
+    }
+    if (/^https?:$/.test(url.protocol) && /\/swagger\/index\.html$/i.test(url.pathname)) {
+      return onChange({ ...config, base_url: url.origin, swagger_config_path: url.pathname + url.search });
+    }
+    set(key, value);
+  };
+
   const pw = mergePlaywrightConfig(config);
   const authMode = config.auth?.mode ?? "keycloak";
 
@@ -234,15 +247,15 @@ export default function SettingsPanel({
     <div className="card">
       <h2 className="mb-4 text-lg font-bold text-white">اتصال API</h2>
       <p className="mb-4 text-xs text-amber-800 dark:text-amber-200/90">
-        بعد از تغییر محیط (dev ↔ kuber) حتماً «ذخیره تنظیمات» بزنید، سپس لاگین و دریافت Swagger.
+        لینک کامل Swagger عمومی را در آدرس پایه بچسبانید. مسیر swagger/index.html خودکار جدا می‌شود. سپس در بخش API «دریافت مشخصات Swagger» را بزنید.
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <label className="label">آدرس پایه API</label>
+          <label className="label">آدرس پایه API یا لینک Swagger UI</label>
           <input
             className="input"
             value={config.base_url}
-            onChange={(e) => set("base_url", e.target.value)}
+            onChange={(e) => setApiAddress("base_url", e.target.value)}
             placeholder="https://shahab-dev.mahsan.internal"
           />
         </div>
@@ -256,11 +269,11 @@ export default function SettingsPanel({
           />
         </div>
         <div>
-          <label className="label">مسیر swagger-config</label>
+          <label className="label">مسیر swagger-config یا Swagger UI عمومی</label>
           <input
             className="input"
             value={config.swagger_config_path}
-            onChange={(e) => set("swagger_config_path", e.target.value)}
+            onChange={(e) => setApiAddress("swagger_config_path", e.target.value)}
           />
         </div>
         <div className="flex items-end gap-4">

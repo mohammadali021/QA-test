@@ -397,7 +397,8 @@ export default function App() {
       }
       if (message) setMessage(message);
 
-      if (config.keycloak.auto_login_k6 ?? config.keycloak.enabled) {
+      const publicSwagger = /\/swagger\/index\.html(?:\?|$)/i.test(config.swagger_config_path);
+      if (!publicSwagger && (config.keycloak.auto_login_k6 ?? config.keycloak.enabled)) {
         await api.loginKeycloak(true, config);
         await refreshSession();
       }

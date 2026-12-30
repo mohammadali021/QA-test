@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 import yaml
 import httpx
@@ -109,16 +109,35 @@ class SwaggerService:
         self.auth = AuthService(config, paths)
         self.base_url = config["base_url"].rstrip("/")
 
-    def sync(self, refresh_session: bool = True) -> dict[str, Any]:
+    def _public_get(self, url: str) -> httpx.Response:
+        target = urlsplit(url)
+        base = urlsplit(self.base_url)
+        if (target.scheme, target.netloc) != (base.scheme, base.netloc) or target.username is not None:
+            raise RuntimeError("آدرس سند Swagger باید روی همان دامنه و پورت API باشد")
+        return httpx.get(url, timeout=30, verify=True, follow_redirects=False).raise_for_status()
+
+    def _read_config(self, refresh_session: bool) -> tuple[httpx.Response, dict[str, Any], bool]:
+        path = self.config.get("swagger_config_path", "/v3/api-docs/swagger-config")
+        if urlsplit(path).path.lower().endswith("/swagger/index.html"):
+            response = self._public_get(self.full_url(path))
+            # Swashbuckle embeds the document list as JSON in the UI.
+            match = re.search(r"""configObject\s*=\s*JSON\.parse\(\s*['"]""", response.text)
+            if not match:
+                raise RuntimeError("فهرست اسناد در صفحه Swagger UI پیدا نشد")
+            data, _ = json.JSONDecoder().raw_decode(response.text[match.end():].lstrip())
+            if not isinstance(data, dict):
+                raise RuntimeError("تنظیمات Swagger UI معتبر نیست")
+            return response, data, True
+
         if refresh_session and keycloak_auto_login_k6(self.config):
             self.auth.login(force=False)
-
-        clear_swagger_specs(self.paths)
-
-        config_path = self.config.get("swagger_config_path", "/v3/api-docs/swagger-config")
-        response = self.auth.fetch_authenticated(config_path, ensure_session=False)
+        response = self.auth.fetch_authenticated(path, ensure_session=False)
         response.raise_for_status()
-        swagger_config = _parse_json_response(response)
+        return response, _parse_json_response(response), False
+
+    def sync(self, refresh_session: bool = True) -> dict[str, Any]:
+        response, swagger_config, public = self._read_config(refresh_session)
+        clear_swagger_specs(self.paths)
 
         urls = swagger_config.get("urls")
         if not urls and swagger_config.get("url"):
@@ -140,11 +159,20 @@ class SwaggerService:
             try:
                 if not spec_path:
                     raise RuntimeError("مسیر OpenAPI خالی است")
-                spec_response = self.auth.fetch_authenticated(spec_path, ensure_session=False)
+                if public:
+                    spec_path = urljoin(str(response.url), spec_path)
+                    spec_response = self._public_get(spec_path)
+                    spec_path = spec_response.url.raw_path.decode("ascii")
+                else:
+                    spec_response = self.auth.fetch_authenticated(spec_path, ensure_session=False)
                 spec_response.raise_for_status()
                 spec = _load_spec(spec_response.content)
+                if public and not isinstance(spec.get("paths"), dict):
+                    raise RuntimeError("سند OpenAPI معتبر نیست")
             except Exception as exc:
                 warnings.append(f"{name}: {exc}")
+                if public:
+                    continue
                 spec = _empty_spec(title=str(name))
 
             endpoints = _extract_endpoints(spec)
@@ -163,6 +191,8 @@ class SwaggerService:
                 }
             )
 
+        if public and not services:
+            raise RuntimeError("\n".join(warnings) or "سند Swagger دریافت نشد")
         index = {
             "base_url": self.base_url,
             "services": services,
@@ -192,13 +222,8 @@ class SwaggerService:
         config_path = self.config.get("swagger_config_path", "/v3/api-docs/swagger-config")
         full_url = self.full_url(config_path)
 
-        if refresh_session and keycloak_auto_login_k6(self.config):
-            self.auth.login(force=False)
-
         try:
-            response = self.auth.fetch_authenticated(config_path, ensure_session=False)
-            response.raise_for_status()
-            swagger_config = _parse_json_response(response)
+            response, swagger_config, public = self._read_config(refresh_session)
         except Exception as exc:
             return {
                 "status": "error",
@@ -227,7 +252,7 @@ class SwaggerService:
             "http_status": response.status_code,
             "service_count": len(url_items),
             "service_names": service_names[:20],
-            "has_session": bool(self.auth.get_cookie_header()),
+            "has_session": not public and bool(self.auth.get_cookie_header()),
         }
 
     def list_services(self) -> list[ServiceInfo]:
