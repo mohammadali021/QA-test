@@ -1,0 +1,8 @@
+django>=5.0,<6
+django-cors-headers>=4.3
+gunicorn>=22.0
+httpx==0.28.1
+pyyaml==6.0.2
+pydantic==2.10.3
+schemathesis>=3.27.0
+croniter>=2.0.0

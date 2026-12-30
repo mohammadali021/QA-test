@@ -1,0 +1,52 @@
+# Offline tar images — main cause of bloated backend image
+docker-images/
+docker-offline/
+
+# Local data and env
+data/
+.env
+.env.*
+!.env.example
+!.env.prod.example
+
+# Dependencies and build
+**/node_modules/
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+**/dist/
+**/build/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.hypothesis/
+**/.schemathesis/
+frontend/certs/
+
+# Git and IDE
+.git/
+.github/
+.gitlab-ci.yml
+.idea/
+.vscode/
+*.md
+!README.md
+!USER_GUIDE.md
+
+# Logs and temp
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+.DS_Store
+
+# Build/download scripts (not needed at runtime)
+scripts/
+ci/
+Makefile
+docker-compose*.yml
+docker-download.sh
+SSO-playwright.ts
+run-boloot-test.sh

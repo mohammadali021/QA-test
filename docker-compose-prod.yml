@@ -1,0 +1,163 @@
+# =============================================================================
+# Production — images from JFrog:
+#   jfrog.balout.co/all-docker/qa/backend:latest
+#   jfrog.balout.co/all-docker/qa/frontend:latest
+#   jfrog.balout.co/all-docker/qa/playwright:<CI_PIPELINE_ID>
+#
+# Suggested layout on server:
+#   docker-compose-prod.yml
+#   grafana/
+#   prometheus/
+#   config/          # defaults.yaml (includes Playwright settings)
+#   data/            # auto-created on first up (deploy/make/compose command)
+#   .env             # copy from .env.prod.example and edit
+#
+# Run:
+#   cp .env.prod.example .env   # once; change SECRET and passwords
+#   make up-prod
+#   # or: HOST_PROJECT_ROOT="$(pwd)" docker compose -f docker-compose-prod.yml --env-file .env up -d
+#
+# UI (HTTPS self-signed): https://<server>
+# Grafana:                  http://<server>:3000
+# Prometheus:               http://<server>:9090
+# =============================================================================
+
+name: shahab-load-prod
+
+services:
+  backend:
+    image: ${BACKEND_IMAGE:-jfrog.balout.co/all-docker/qa/backend:latest}
+    container_name: shahab-load-backend
+    restart: unless-stopped
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Ensure /app/data exists even on first install / after deleting host data/
+    # (bind-mount can be empty; image CMD alone may be an older JFrog tag).
+    command:
+      - sh
+      - -c
+      - mkdir -p /app/data && python manage.py migrate --noinput && python manage.py bootstrap_admin && gunicorn boloot.wsgi:application --bind 0.0.0.0:8888 --workers $${GUNICORN_WORKERS:-2} --threads $${GUNICORN_THREADS:-8} --timeout 250
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PYTHONUNBUFFERED: "1"
+      # Absolute host path of this folder — required for Playwright/k6 docker run
+      HOST_PROJECT_ROOT: ${HOST_PROJECT_ROOT:-${PWD}}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-boloot-prod-secret-change-me}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-0}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-8}
+      # Playwright login image — set at deploy with CI_PIPELINE_ID tag
+      PLAYWRIGHT_IMAGE: ${PLAYWRIGHT_IMAGE:-jfrog.balout.co/all-docker/qa/playwright:latest}
+    extra_hosts:
+      - "shahab-dev.mahsan.internal:192.168.128.18"
+      - "auth.shahab-dev.mahsan.internal:192.168.128.18"
+      - "shahab-kuber.mahsan.internal:192.168.128.18"
+      - "auth.shahab-kuber.mahsan.internal:192.168.128.18"
+    networks:
+      - shahab-k6
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-jfrog.balout.co/all-docker/qa/frontend:latest}
+    container_name: shahab-load-frontend
+    restart: unless-stopped
+    ports:
+      - "443:5173"
+    environment:
+      VITE_API_PROXY: http://backend:8888
+      API_PROXY: http://backend:8888
+    depends_on:
+      - backend
+    networks:
+      - shahab-k6
+
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: shahab-k6-prometheus
+    restart: unless-stopped
+    command:
+      - --web.enable-remote-write-receiver
+      - --enable-feature=native-histograms
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - shahab-k6
+
+  grafana:
+    image: grafana/grafana:10.1.2
+    container_name: shahab-k6-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://127.0.0.1:3000}
+    volumes:
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - shahab-k6
+
+  # Sidecar tools — only with --profile tools
+  k6:
+    image: grafana/k6:latest
+    profiles:
+      - tools
+    networks:
+      - shahab-k6
+    volumes:
+      - ./data:/work/data
+      - ./config:/work/config:ro
+    working_dir: /work
+    extra_hosts:
+      - host.docker.internal:host-gateway
+      - shahab-dev.mahsan.internal:192.168.128.18
+      - auth.shahab-dev.mahsan.internal:192.168.128.18
+      - shahab-kuber.mahsan.internal:192.168.128.18
+      - auth.shahab-kuber.mahsan.internal:192.168.128.18
+    environment:
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99),min,max
+
+  playwright:
+    image: ${PLAYWRIGHT_IMAGE:-jfrog.balout.co/all-docker/qa/playwright:latest}
+    profiles:
+      - tools
+    networks:
+      - shahab-k6
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config:ro
+    working_dir: /app
+    extra_hosts:
+      - host.docker.internal:host-gateway
+      - shahab-dev.mahsan.internal:192.168.128.18
+      - auth.shahab-dev.mahsan.internal:192.168.128.18
+      - shahab-kuber.mahsan.internal:192.168.128.18
+      - auth.shahab-kuber.mahsan.internal:192.168.128.18
+
+networks:
+  shahab-k6:
+    name: shahab-load-test
+
+volumes:
+  prometheus-data:
+  grafana-data:

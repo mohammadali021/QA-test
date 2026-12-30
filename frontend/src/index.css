@@ -1,0 +1,235 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+html.dark {
+  color-scheme: dark;
+  --app-bg-from: rgb(12 74 110 / 0.4);
+  --app-bg-via: rgb(2 6 23);
+  --app-bg-to: rgb(2 6 23);
+  --app-fg: rgb(241 245 249);
+  --sidebar-bg: rgb(0 0 0 / 0.3);
+  --sidebar-border: rgb(255 255 255 / 0.05);
+  --surface: rgb(255 255 255 / 0.05);
+  --surface-border: rgb(255 255 255 / 0.1);
+  --surface-hover: rgb(255 255 255 / 0.1);
+  --input-bg: rgb(15 23 42 / 0.8);
+  --input-border: rgb(255 255 255 / 0.1);
+  --input-fg: rgb(255 255 255);
+  --muted: rgb(203 213 225);
+  --muted-2: rgb(148 163 184);
+  --toast-bg: rgb(2 6 23 / 0.95);
+}
+
+html.light {
+  color-scheme: light;
+  --app-bg-from: rgb(224 242 254 / 0.85);
+  --app-bg-via: rgb(248 250 252);
+  --app-bg-to: rgb(241 245 249);
+  --app-fg: rgb(15 23 42);
+  --sidebar-bg: rgb(255 255 255 / 0.85);
+  --sidebar-border: rgb(15 23 42 / 0.08);
+  --surface: rgb(255 255 255 / 0.92);
+  --surface-border: rgb(15 23 42 / 0.08);
+  --surface-hover: rgb(15 23 42 / 0.05);
+  --input-bg: rgb(255 255 255);
+  --input-border: rgb(15 23 42 / 0.12);
+  --input-fg: rgb(15 23 42);
+  --muted: rgb(51 65 85);
+  --muted-2: rgb(100 116 139);
+  --toast-bg: rgb(255 255 255 / 0.96);
+}
+
+body {
+  font-family: "Vazirmatn", Tahoma, sans-serif;
+  background: radial-gradient(ellipse at top, var(--app-bg-from), var(--app-bg-via), var(--app-bg-to));
+  background-attachment: fixed;
+  color: var(--app-fg);
+  min-height: 100vh;
+}
+
+/* ----- Light remaps for common dark-first utility classes ----- */
+html.light .text-white {
+  color: rgb(15 23 42);
+}
+html.light .text-slate-100 {
+  color: rgb(30 41 59);
+}
+html.light .text-slate-200 {
+  color: rgb(51 65 85);
+}
+html.light .text-slate-300 {
+  color: rgb(71 85 105);
+}
+html.light .text-slate-400 {
+  color: rgb(100 116 139);
+}
+html.light .text-slate-500 {
+  color: rgb(100 116 139);
+}
+html.light .text-slate-600 {
+  color: rgb(148 163 184);
+}
+
+html.light .bg-black\/20,
+html.light .bg-black\/30,
+html.light .bg-black\/40 {
+  background-color: rgb(248 250 252);
+}
+html.light .bg-slate-800 {
+  background-color: rgb(241 245 249);
+}
+html.light .bg-slate-900\/50 {
+  background-color: rgb(248 250 252);
+}
+html.light .bg-slate-900\/80,
+html.light .bg-slate-950\/80,
+html.light .bg-slate-950\/90 {
+  background-color: rgb(255 255 255 / 0.95);
+}
+html.light .bg-white\/\[0\.03\],
+html.light .bg-white\/5 {
+  background-color: rgb(15 23 42 / 0.03);
+}
+html.light .hover\:bg-white\/5:hover {
+  background-color: rgb(15 23 42 / 0.05);
+}
+html.light .hover\:bg-white\/10:hover {
+  background-color: rgb(15 23 42 / 0.08);
+}
+html.light .border-white\/5,
+html.light .border-white\/10,
+html.light .border-white\/15 {
+  border-color: rgb(15 23 42 / 0.1);
+}
+html.light .ring-white\/5 {
+  --tw-ring-color: rgb(15 23 42 / 0.1);
+}
+html.light .divide-white\/5 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgb(15 23 42 / 0.08);
+}
+
+html.light .text-cyan-100,
+html.light .text-cyan-200 {
+  color: rgb(14 116 144); /* cyan-700 — خوانا روی پس‌زمینه روشن */
+}
+html.light .text-shahab-100,
+html.light .text-shahab-200 {
+  color: rgb(3 105 161);
+}
+html.light .text-emerald-100,
+html.light .text-emerald-200,
+html.light .text-emerald-300 {
+  color: rgb(4 120 87);
+}
+html.light .text-rose-200,
+html.light .text-rose-300 {
+  color: rgb(190 18 60);
+}
+html.light .text-amber-200,
+html.light .text-amber-100 {
+  color: rgb(180 83 9);
+}
+html.light .text-violet-200 {
+  color: rgb(109 40 217);
+}
+html.light .text-sky-100,
+html.light .text-sky-200 {
+  color: rgb(12 74 110); /* sky-900 */
+}
+
+html.light .from-shahab-900\/40,
+html.light .via-slate-950,
+html.light .to-slate-950 {
+  --tw-gradient-from: rgb(224 242 254 / 0.9) var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(241 245 249) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), rgb(248 250 252) var(--tw-gradient-via-position),
+    var(--tw-gradient-to);
+}
+
+@layer components {
+  .glass {
+    background: var(--surface);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--surface-border);
+    box-shadow: 0 10px 40px rgb(15 23 42 / 0.06);
+  }
+
+  html.dark .glass {
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.35);
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-shahab-500 to-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:brightness-110 disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition disabled:opacity-50;
+    border: 1px solid var(--surface-border);
+    background: var(--surface);
+    color: var(--app-fg);
+  }
+
+  .btn-secondary:hover {
+    background: var(--surface-hover);
+  }
+
+  .btn-accent-cyan {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-sm font-medium text-cyan-700 transition hover:bg-cyan-500/20 disabled:opacity-50 dark:text-cyan-200;
+  }
+
+  .btn-accent-violet {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-violet-500/40 bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-700 transition hover:bg-violet-500/20 disabled:opacity-50 dark:text-violet-200;
+  }
+
+  .btn-accent-rose {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-300;
+  }
+
+  .input {
+    @apply w-full rounded-xl px-4 py-2.5 text-sm outline-none ring-shahab-500/30 transition focus:border-shahab-500 focus:ring-2;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--input-fg);
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium;
+    color: var(--muted);
+  }
+
+  .badge {
+    @apply inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+
+  .card {
+    @apply glass rounded-2xl p-6;
+  }
+
+  .app-shell-bg {
+    background: radial-gradient(ellipse at top, var(--app-bg-from), var(--app-bg-via) 45%, var(--app-bg-to));
+  }
+
+  .app-sidebar {
+    background: var(--sidebar-bg);
+    border-color: var(--sidebar-border);
+    backdrop-filter: blur(24px);
+  }
+
+  .method-get {
+    @apply bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300;
+  }
+  .method-post {
+    @apply bg-blue-500/15 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300;
+  }
+  .method-put {
+    @apply bg-amber-500/15 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300;
+  }
+  .method-patch {
+    @apply bg-orange-500/15 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300;
+  }
+  .method-delete {
+    @apply bg-rose-500/15 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300;
+  }
+}

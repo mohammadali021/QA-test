@@ -1,0 +1,48 @@
+# Shahab project defaults — Swagger synced from external server
+base_url: https://shahab-dev.mahsan.internal
+swagger_config_path: /v3/api-docs/swagger-config
+resolve_ip: "192.168.128.18"
+
+keycloak:
+  enabled: true
+  auto_login_k6: true
+  auto_login_schemathesis: true
+  auth_url: https://auth.shahab-dev.mahsan.internal
+  realm: shahab
+  client_id: shahab-gateway
+  username: admin
+  password: admin
+
+auth:
+  mode: sso
+  sso_url: https://auth.shahab-dev.mahsan.internal
+  username: admin
+  password: admin
+  playwright:
+    login_method: playwright
+    docker_image: jfrog.balout.co/docker/qa/playwright:latest
+    env_vars: []
+
+ssl_verify: false
+
+proxy_mode: no_proxy  # system | no_proxy | custom
+proxy_url: ""
+
+k6:
+  vus: 10
+  duration: 30s
+  run_mode: host  # docker | host — inside container use k6 directly
+
+schemathesis:
+  max_examples: 20
+  request_timeout: 20
+
+api_probe:
+  parallel_workers: 5
+  request_timeout: 20
+
+results_retention_days: 7
+
+grafana_url: http://qa.balout.co:3000/d/ccbb2351-2ae2-462f-ae0e-f2c893ad1028/k6-prometheus?orgId=1
+prometheus_url: http://127.0.0.1:9090
+k6_dashboard_url: http://127.0.0.1:5665
